@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -23,10 +23,10 @@
 
   <div id="pending" hidden></div>
   <footer class="composer">
-    <button id="attachBtn" class="icon" title="Đính kèm tệp (txt, csv, xlsx, docx, pdf, ảnh)" aria-label="Đính kèm tệp">📎</button>
-    <button id="folderBtn" class="icon" title="Đính kèm cả thư mục (máy tính)" aria-label="Đính kèm thư mục">📁</button>
-    <input id="pickFiles" type="file" multiple hidden accept=".txt,.csv,.tsv,.md,.json,.xml,.html,.xlsx,.xlsm,.docx,.pdf,.png,.jpg,.jpeg,.webp">
-    <input id="pickFolder" type="file" multiple hidden webkitdirectory>
+    <input id="pickFiles" class="vh" type="file" multiple accept=".txt,.csv,.tsv,.md,.json,.xml,.html,.xlsx,.xlsm,.docx,.pdf,.png,.jpg,.jpeg,.webp">
+    <input id="pickFolder" class="vh" type="file" multiple webkitdirectory>
+    <label id="attachBtn" for="pickFiles" class="attach" title="Đính kèm tệp: txt, csv, xlsx, docx, pdf, ảnh" role="button" tabindex="0">📎 Tệp</label>
+    <label id="folderBtn" for="pickFolder" class="attach" title="Đính kèm cả thư mục (trên máy tính)" role="button" tabindex="0">📁 Thư mục</label>
     <select id="mode" title="Cách làm việc">
       <option value="kyluong">Kỹ lưỡng</option>
       <option value="nhanh">Nhanh</option>
@@ -121,12 +121,12 @@
 
   <div id="toast" hidden></div>
 
-  <script src="marked.min.js"></script>
-  <script src="purify.min.js"></script>
-  <script src="read-excel-file.min.js"></script>
-  <script src="mammoth.browser.min.js"></script>
-  <script src="providers.js"></script>
-  <script src="team.js"></script>
-  <script src="app.js"></script>
+  <script src="marked.min.js?v=4"></script>
+  <script src="purify.min.js?v=4"></script>
+  <script src="read-excel-file.min.js?v=4"></script>
+  <script src="mammoth.browser.min.js?v=4"></script>
+  <script src="providers.js?v=4"></script>
+  <script src="team.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

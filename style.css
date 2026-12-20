@@ -126,5 +126,10 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .chip .x { background: none; border: 0; cursor: pointer; color: inherit; padding: 0 2px; }
 .files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .resend { text-align: center; color: var(--sub); font-size: 14px; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.composer .icon { width: 36px; height: 40px; font-size: 18px; }
-@media (max-width: 600px) { #folderBtn { display: none; } }
+.vh { position: absolute !important; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.attach {
+  flex: none; display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--primary); color: var(--primary); background: var(--card); border-radius: 18px; font-size: 14px; white-space: nowrap; user-select: none;
+}
+.attach:hover, .attach:focus-visible { background: var(--primary); color: #fff; outline: none; }
+@media (max-width: 600px) { #folderBtn { display: none; } .attach { padding: 0 8px; } }

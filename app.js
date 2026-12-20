@@ -747,8 +747,10 @@ function init() {
     runTeam(t, -1, takeAttachments());
   };
   $('#send').addEventListener('click', send);
-  $('#attachBtn').addEventListener('click', () => $('#pickFiles').click());
-  $('#folderBtn').addEventListener('click', () => $('#pickFolder').click());
+  // Nút là <label for=...> nên tự mở hộp chọn tệp, kể cả khi đội đang làm; Enter/Space cũng mở được.
+  for (const id of ['#attachBtn', '#folderBtn']) {
+    $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id).click(); } });
+  }
   for (const id of ['#pickFiles', '#pickFolder']) {
     $(id).addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
   }
