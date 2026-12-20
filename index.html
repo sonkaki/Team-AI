@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Đội AI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="menu" class="icon" title="Các cuộc trò chuyện" aria-label="Các cuộc trò chuyện">☰</button>
+    <div class="title"><b>Đội AI</b><span id="convTitle" class="sub"></span></div>
+    <button id="openSettings" class="icon" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+  </header>
+
+  <main id="chat" aria-live="polite"></main>
+
+  <footer class="composer">
+    <select id="mode" title="Cách làm việc">
+      <option value="kyluong">Kỹ lưỡng</option>
+      <option value="nhanh">Nhanh</option>
+    </select>
+    <textarea id="input" rows="1" placeholder="Giao việc cho đội… (Ctrl+Enter để gửi)"></textarea>
+    <button id="send" class="btn primary">Gửi</button>
+    <button id="stop" class="btn danger" hidden>Dừng</button>
+  </footer>
+
+  <div id="scrim" hidden></div>
+  <aside id="drawer">
+    <div class="drawer-head">
+      <button id="newConv" class="btn primary">+ Việc mới</button>
+      <button id="exportConv" class="btn">Tải cuộc này (.md)</button>
+    </div>
+    <ul id="convList"></ul>
+  </aside>
+
+  <dialog id="settings">
+    <div class="dlg-head">
+      <nav>
+        <button class="tab" data-tab="keys">Key</button>
+        <button class="tab" data-tab="team">Đội</button>
+        <button class="tab" data-tab="options">Tuỳ chọn</button>
+        <button class="tab" data-tab="help">Hướng dẫn</button>
+      </nav>
+      <button id="closeSettings" class="icon" aria-label="Đóng">✕</button>
+    </div>
+
+    <section id="pane-keys" class="pane">
+      <p class="note">Key chỉ lưu trong trình duyệt của máy này và chỉ gửi thẳng tới Google, Groq, OpenRouter. Không gửi key qua chat cho ai.</p>
+      <label class="lbl">Gemini (trưởng nhóm) — lấy ở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></label>
+      <input id="key-gemini" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      <label class="lbl">Groq — lấy ở <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></label>
+      <input id="key-groq" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_…">
+      <label class="lbl">OpenRouter — lấy ở <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a></label>
+      <input id="key-openrouter" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…">
+      <label class="chk"><input id="showKeys" type="checkbox"> Hiện key</label>
+      <label class="chk"><input id="remember" type="checkbox"> Ghi nhớ key trên máy này (bỏ chọn: tự xoá khi đóng tab)</label>
+      <div class="row">
+        <button id="autoAssign" class="btn primary">Kiểm tra key và tự xếp đội</button>
+        <button id="clearKeys" class="btn">Xoá key</button>
+      </div>
+      <div id="keyStatus" class="status"></div>
+    </section>
+
+    <section id="pane-team" class="pane" hidden>
+      <p class="note">Trưởng nhóm tự chia việc theo vai trò dưới đây. Có thể sửa tên, vai trò, mô hình; tắt người không cần.</p>
+      <div id="teamList"></div>
+      <div class="row">
+        <button id="addMember" class="btn">+ Thêm thành viên</button>
+        <button id="resetTeam" class="btn">Khôi phục đội mặc định</button>
+      </div>
+      <div class="row">
+        <button id="exportTeam" class="btn">Lưu cấu hình đội (.json)</button>
+        <label class="btn">Nạp cấu hình đội<input id="importTeam" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <datalist id="dl-gemini"></datalist>
+      <datalist id="dl-groq"></datalist>
+      <datalist id="dl-openrouter"></datalist>
+    </section>
+
+    <section id="pane-options" class="pane" hidden>
+      <label class="lbl">Số vòng làm và sửa tối đa (chế độ Kỹ lưỡng, 1–4)</label>
+      <input id="maxRounds" type="number" min="1" max="4">
+      <label class="lbl">Độ sáng tạo (0 = chặt chẽ, 1 = bay bổng)</label>
+      <input id="temperature" type="number" min="0" max="1" step="0.1">
+      <p id="poolInfo" class="sub"></p>
+      <label class="chk"><input id="demo" type="checkbox"> Chạy thử (không gọi AI thật, không cần key)</label>
+      <hr>
+      <button id="wipeAll" class="btn danger">Xoá toàn bộ dữ liệu trên trình duyệt này</button>
+    </section>
+
+    <section id="pane-help" class="pane help" hidden>
+      <h3>Cách dùng</h3>
+      <ol>
+        <li>Thẻ <b>Key</b>: dán key Gemini (bắt buộc cho trưởng nhóm), Groq và/hoặc OpenRouter, rồi bấm <b>Kiểm tra key và tự xếp đội</b>.</li>
+        <li>Gõ việc ở ô dưới cùng rồi bấm <b>Gửi</b>. Trưởng nhóm chia việc, từng thành viên làm và đọc được phần của nhau, trưởng nhóm xem xét rồi gửi <b>KẾT QUẢ</b>.</li>
+        <li><b>Kỹ lưỡng</b>: có vòng xem xét và sửa. <b>Nhanh</b>: bỏ vòng xem xét, đỡ tốn lượt.</li>
+        <li>Bấm <b>Chép</b> hoặc <b>Tải .md</b> dưới kết quả để đưa vào Word.</li>
+      </ol>
+      <h3>Lưu ý</h3>
+      <ul>
+        <li>Gói miễn phí có giới hạn lượt mỗi ngày. Hết lượt thì đội tự đợi hoặc chuyển mô hình dự phòng.</li>
+        <li>Gói miễn phí có thể được nhà cung cấp dùng để cải thiện sản phẩm: không đưa số liệu mật của khách hàng.</li>
+        <li>Các AI không có internet. Số hiệu văn bản, giới hạn quy chuẩn, đơn giá phải kiểm tra lại trước khi dùng.</li>
+        <li>Ai dùng chung máy hoặc trình duyệt này có thể xem được key. Dùng máy lạ thì bỏ chọn "Ghi nhớ key".</li>
+      </ul>
+    </section>
+  </dialog>
+
+  <div id="toast" hidden></div>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="providers.js"></script>
+  <script src="team.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
