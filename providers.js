@@ -51,10 +51,12 @@ async function doFetch(url, opts, signal) {
 }
 
 // ---------- Gemini (API gốc generateContent, cho phép gọi từ trình duyệt) ----------
-async function geminiChat({ key, model, system, user, json, temperature, signal }) {
+async function geminiChat({ key, model, system, user, json, temperature, signal, inline }) {
   const m = model.replace(/^models\//, '');
+  const inParts = [{ text: user }];
+  if (inline) inParts.unshift({ inlineData: { mimeType: inline.mimeType, data: inline.data } });
   const body = {
-    contents: [{ role: 'user', parts: [{ text: user }] }],
+    contents: [{ role: 'user', parts: inParts }],
     generationConfig: { temperature },
   };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
@@ -162,10 +164,11 @@ async function demoChat({ system, user, json, signal }) {
   return `(${role}) Mình đã làm xong phần việc được giao. **Đây là nội dung chạy thử.**\n\n- Ý 1\n- Ý 2`;
 }
 
-async function callModel({ provider, model, keys, system, user, json = false, temperature = 0.4, signal }) {
+async function callModel({ provider, model, keys, system, user, json = false, temperature = 0.4, signal, inline }) {
   const key = keys[provider];
   if (provider !== 'demo' && !key) throw new ApiError(`Chưa nhập key ${PROVIDERS[provider].name}.`, { kind: 'auth' });
-  const o = { key, model, system, user, json, temperature, signal };
+  if (inline && provider !== 'gemini') throw new ApiError('Chỉ Gemini đọc được PDF và ảnh.');
+  const o = { key, model, system, user, json, temperature, signal, inline };
   switch (provider) {
     case 'gemini': return geminiChat(o);
     case 'groq': return groqChat(o);

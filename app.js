@@ -99,6 +99,8 @@ function missingFiles() {
   if (!window.DOMPurify) miss.push('purify.min.js');
   if (!window.AI) miss.push('providers.js');
   if (!window.TEAM) miss.push('team.js');
+  if (!window.readXlsxFile) miss.push('read-excel-file.min.js');
+  if (!window.mammoth) miss.push('mammoth.browser.min.js');
   return miss;
 }
 function toast(msg, ms = 4000) {
@@ -148,6 +150,9 @@ function renderMessage(m) {
       m.kind === 'final' ? el('button', { class: 'linkbtn', onclick: () => download('ket-qua.md', m.text) }, 'Tải .md') : null)
     : null;
   if (m.kind === 'final') head.prepend(el('span', { class: 'badge' }, 'KẾT QUẢ'));
+  if (m.files && m.files.length) {
+    body.append(el('div', { class: 'files' }, m.files.map((f) => el('span', { class: 'chip' }, '📎 ' + f.name + (f.chars ? ` (${f.chars.toLocaleString('vi-VN')} ký tự)` : '')))));
+  }
   const avatar = m.kind === 'user' || m.kind === 'system' ? null
     : el('div', { class: 'avatar', style: `background:${info.color}` }, initials(info.name));
   return el('div', { class: cls.join(' ') }, avatar, el('div', { class: 'bubble' }, head, body, tools));
@@ -165,6 +170,11 @@ function renderChat() {
       !hasAnyKey() && !settings.demo ? el('button', { class: 'btn primary', onclick: () => openSettings('keys') }, 'Nhập key để bắt đầu') : null));
   }
   for (const m of c.messages) box.append(renderMessage(m));
+  const last = c.messages[c.messages.length - 1];
+  if (!busy && last && last.kind === 'user') {
+    box.append(el('div', { class: 'resend' }, 'Đội chưa trả lời việc này. ',
+      el('button', { class: 'btn primary', onclick: () => runTeam(last.text, c.messages.length - 1) }, 'Gửi lại cho đội')));
+  }
   if (busy) box.append(el('div', { class: 'typing', id: 'typing' }, busyText || 'Đang làm việc…'));
   box.scrollTop = box.scrollHeight;
   $('#convTitle').textContent = c.title;
@@ -321,12 +331,20 @@ function planMessage(note, assigns) {
   return `${note ? note + '\n\n' : ''}${lines.length ? '**Phân công:**\n' + lines.join('\n') : ''}`;
 }
 
-async function runTeam(request) {
+async function runTeam(request, resendIndex = -1, attach = null) {
   if (busy) return;
   const conv = currentConv();
-  if (conv.messages.length === 0) conv.title = cut(request.replace(/\s+/g, ' '), 50).replace('\n…(đã rút gọn)', '…');
-  pushMessage({ who: 'user', kind: 'user', text: request });
-  renderConvList();
+  let userMsg;
+  if (resendIndex >= 0) userMsg = conv.messages[resendIndex];
+  else {
+    if (conv.messages.length === 0) conv.title = cut(request.replace(/\s+/g, ' '), 50).replace('\n…(đã rút gọn)', '…');
+    userMsg = { who: 'user', kind: 'user', text: request };
+    if (attach && attach.files.length) { userMsg.files = attach.files; userMsg.fileText = attach.text; }
+    pushMessage(userMsg);
+    renderConvList();
+  }
+  const fileText = userMsg.fileText || '';
+  const filesBlock = (n) => (fileText ? `\n\nTỆP MEM ĐÍNH KÈM:\n${cut(fileText, n)}\n` : '');
   const turnStart = conv.messages.length; // tin của đội bắt đầu từ đây
   const leader = settings.leader;
   const members = settings.members.filter((m) => m.enabled);
@@ -340,9 +358,10 @@ async function runTeam(request) {
     if (!members.length) throw new Error('Đội chưa có thành viên nào đang bật.');
     // 1) Trưởng nhóm lập kế hoạch
     setBusy(true, `${leader.name} đang chia việc…`);
-    const planPrompt = `${hist}YÊU CẦU MỚI CỦA MEM:\n${request}\n\nTHÀNH VIÊN TRONG ĐỘI:\n${rosterText(members)}\n\n`
+    const planPrompt = `${hist}YÊU CẦU MỚI CỦA MEM:\n${request}${filesBlock(150000)}\n\nTHÀNH VIÊN TRONG ĐỘI:\n${rosterText(members)}\n\n`
       + 'Hãy chia việc. Chỉ giao cho người cần thiết (có thể 1 người nếu việc đơn giản), mỗi việc nêu rõ cần làm gì, dùng số liệu nào. '
       + 'Nếu có việc tính toán thì nên giao thêm cho người phản biện kiểm tra. Thứ tự trong danh sách là thứ tự làm.\n'
+      + (fileText ? 'Thành viên chỉ đọc được đoạn đầu của tệp đính kèm, nên trong từng việc hãy chép kèm các số liệu, nội dung cần thiết lấy từ tệp.\n' : '')
       + 'Chỉ trả về JSON đúng dạng: {"nhan_xet": "1-2 câu tóm tắt cách làm", "phan_cong": [{"thanh_vien": "<id>", "viec": "<việc cụ thể>"}]}';
     const planRes = await callPerson(leader, leader.role, planPrompt, { json: true, signal });
     let plan = parseJsonLoose(planRes.text);
@@ -360,7 +379,7 @@ async function runTeam(request) {
         const m = a.member;
         setBusy(true, `${m.name} đang làm…`);
         const ctx = transcriptText(conv, turnStart, 9000, 3500);
-        const userPrompt = `${cut(hist, 3000)}YÊU CẦU CỦA MEM:\n${cut(request, 4000)}\n\nTRAO ĐỔI TRONG NHÓM ĐẾN LÚC NÀY:\n${ctx}\n\n`
+        const userPrompt = `${cut(hist, 3000)}YÊU CẦU CỦA MEM:\n${cut(request, 4000)}${filesBlock(6000)}\n\nTRAO ĐỔI TRONG NHÓM ĐẾN LÚC NÀY:\n${ctx}\n\n`
           + `VIỆC TRƯỞNG NHÓM GIAO CHO BẠN (${m.name}):\n${a.task}\n\nHãy làm đúng phần việc của mình, dựa trên kết quả của người khác nếu có. Không chào hỏi.`;
         try {
           const r = await callPerson(m, m.role, userPrompt, { signal });
@@ -374,7 +393,7 @@ async function runTeam(request) {
 
       // 3) Trưởng nhóm xem xét, quyết định làm thêm hay chốt
       setBusy(true, `${leader.name} đang xem xét…`);
-      const reviewPrompt = `YÊU CẦU CỦA MEM:\n${request}\n\nTRAO ĐỔI TRONG NHÓM:\n${transcriptText(conv, turnStart, 60000, 12000)}\n\n`
+      const reviewPrompt = `YÊU CẦU CỦA MEM:\n${request}${filesBlock(60000)}\n\nTRAO ĐỔI TRONG NHÓM:\n${transcriptText(conv, turnStart, 60000, 12000)}\n\n`
         + `THÀNH VIÊN:\n${rosterText(members)}\n\nLẦN XEM XÉT ${round}: kiểm tra kết quả đã đủ, đúng chưa. `
         + 'Nếu còn sai hoặc thiếu thì giao việc sửa cho đúng người. Nếu đã đạt thì đặt xong = true.\n'
         + 'Chỉ trả về JSON đúng dạng: {"xong": true|false, "nhan_xet": "1-2 câu", "phan_cong": [{"thanh_vien": "<id>", "viec": "<việc cần sửa/bổ sung>"}]}';
@@ -389,7 +408,7 @@ async function runTeam(request) {
 
     // 4) Trưởng nhóm tổng hợp kết quả cuối
     setBusy(true, `${leader.name} đang tổng hợp kết quả…`);
-    const finalPrompt = `${cut(hist, 6000)}YÊU CẦU CỦA MEM:\n${request}\n\nTOÀN BỘ TRAO ĐỔI TRONG NHÓM:\n${transcriptText(conv, turnStart, 80000, 20000)}\n\n`
+    const finalPrompt = `${cut(hist, 6000)}YÊU CẦU CỦA MEM:\n${request}${filesBlock(100000)}\n\nTOÀN BỘ TRAO ĐỔI TRONG NHÓM:\n${transcriptText(conv, turnStart, 80000, 20000)}\n\n`
       + 'KẾT QUẢ CUỐI: viết câu trả lời hoàn chỉnh gửi Mem bằng Markdown. Mở đầu bằng kết luận chính. '
       + 'Gộp phần đúng của các thành viên, sửa theo ý phản biện, giữ bảng tính và đơn vị. '
       + 'Cuối cùng có mục "Cần kiểm tra lại" liệt kê số liệu, văn bản, đơn giá chưa chắc chắn. Không nhắc tới cách đội làm việc.';
@@ -408,6 +427,125 @@ async function runTeam(request) {
     abortCtl = null;
     setBusy(false);
   }
+}
+
+// ================= Tệp đính kèm =================
+// Trang web không tự mở được thư mục trên máy; Mem chọn tệp hoặc thư mục, trang đọc nội dung rồi gửi kèm cho đội.
+let pending = []; // { name, size, status: 'reading'|'ok'|'skip'|'error', text, note }
+const TEXT_EXT = ['txt', 'csv', 'tsv', 'md', 'json', 'xml', 'html', 'htm'];
+const GEMINI_EXT = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const MAX_FILES = 30;
+const MAX_TOTAL_CHARS = 300000;
+
+function extOf(name) { const m = String(name).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+
+function geminiForFiles() {
+  if (settings.leader.provider === 'gemini' && settings.leader.model) return settings.leader.model;
+  const p = (settings.pool || []).find((x) => x.provider === 'gemini');
+  return p ? p.model : 'gemini-2.5-flash';
+}
+
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function cellText(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) return v.toLocaleDateString('vi-VN');
+  return String(v).replace(/\s+/g, ' ');
+}
+
+async function readOne(file) {
+  const ext = extOf(file.name);
+  if (TEXT_EXT.includes(ext)) return { text: await file.text() };
+  if (ext === 'xlsx' || ext === 'xlsm') {
+    if (!window.readXlsxFile) throw new Error('thiếu tệp read-excel-file.min.js');
+    const sheets = await window.readXlsxFile(file, { getSheets: true });
+    const out = [];
+    for (const sh of sheets) {
+      const rows = await window.readXlsxFile(file, { sheet: sh.name });
+      const lines = rows.slice(0, 3000).map((r) => r.map(cellText).join('\t').replace(/\t+$/, '')).filter((l) => l.trim());
+      if (lines.length) out.push(`[Sheet: ${sh.name}]\n` + lines.join('\n'));
+    }
+    return { text: out.join('\n\n'), note: 'Excel: lấy giá trị đã tính, không lấy công thức' };
+  }
+  if (ext === 'docx') {
+    if (!window.mammoth) throw new Error('thiếu tệp mammoth.browser.min.js');
+    const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+    return { text: r.value };
+  }
+  if (GEMINI_EXT[ext]) {
+    if (file.size > 15 * 1024 * 1024) throw new Error('tệp lớn hơn 15 MB');
+    if (settings.demo) return { text: `(Chạy thử) Nội dung giả của ${file.name}.` };
+    if (!keys.gemini) throw new Error('cần key Gemini để đọc PDF và ảnh');
+    const text = await callModel({
+      provider: 'gemini', model: geminiForFiles(), keys, temperature: 0,
+      system: 'Bạn chép lại nội dung tài liệu kỹ thuật thành văn bản.',
+      user: 'Chép lại toàn bộ nội dung tệp này thành văn bản tiếng Việt: giữ nguyên số liệu, đơn vị, tiêu đề; bảng chép thành bảng Markdown; '
+        + 'bản vẽ thì liệt kê các ghi chú, kích thước, cao độ, tên thiết bị đọc được. Không tóm tắt, không bình luận.',
+      inline: { mimeType: GEMINI_EXT[ext], data: toBase64(await file.arrayBuffer()) },
+    });
+    return { text, note: 'Gemini đọc giúp' };
+  }
+  if (['doc', 'xls'].includes(ext)) throw new Error('định dạng cũ, hãy lưu lại thành .docx hoặc .xlsx');
+  if (['dwg', 'dxf', 'rvt'].includes(ext)) throw new Error('bản vẽ CAD, hãy xuất ra PDF rồi đính kèm');
+  return { skip: true };
+}
+
+async function addFiles(fileList) {
+  const files = [...fileList];
+  let skipped = 0;
+  for (const f of files) {
+    if (pending.filter((p) => p.status !== 'skip').length >= MAX_FILES) { skipped++; continue; }
+    const item = { name: f.webkitRelativePath || f.name, size: f.size, status: 'reading' };
+    pending.push(item);
+    renderPending();
+    try {
+      const r = await readOne(f);
+      if (r.skip) { item.status = 'skip'; skipped++; pending = pending.filter((p) => p !== item); }
+      else { item.status = 'ok'; item.text = r.text || ''; item.note = r.note || ''; }
+    } catch (e) {
+      item.status = 'error';
+      item.note = e.message;
+    }
+    renderPending();
+  }
+  if (skipped) toast(`Bỏ qua ${skipped} tệp không đọc được (chỉ đọc txt, csv, xlsx, docx, pdf, ảnh) hoặc quá ${MAX_FILES} tệp.`, 6000);
+}
+
+function renderPending() {
+  const box = $('#pending');
+  box.innerHTML = '';
+  box.hidden = !pending.length;
+  for (const p of pending) {
+    const label = p.status === 'reading' ? 'đang đọc…'
+      : p.status === 'error' ? 'lỗi: ' + p.note
+        : `${(p.text || '').length.toLocaleString('vi-VN')} ký tự`;
+    box.append(el('span', { class: 'chip ' + p.status, title: p.note || '' }, '📎 ' + p.name + ' · ' + label,
+      el('button', { class: 'x', title: 'Bỏ tệp', onclick: () => { pending = pending.filter((x) => x !== p); renderPending(); } }, '✕')));
+  }
+}
+
+function takeAttachments() {
+  const ok = pending.filter((p) => p.status === 'ok');
+  let text = '';
+  const files = [];
+  for (const p of ok) {
+    let t = `### Tệp: ${p.name}${p.note ? ' (' + p.note + ')' : ''}\n${p.text}\n\n`;
+    if (text.length + t.length > MAX_TOTAL_CHARS) {
+      t = t.slice(0, Math.max(0, MAX_TOTAL_CHARS - text.length)) + '\n…(đã rút gọn vì tệp quá dài)\n';
+      toast('Tệp đính kèm quá dài, phần cuối đã bị cắt bớt.', 6000);
+    }
+    text += t;
+    files.push({ name: p.name, chars: p.text.length });
+    if (text.length >= MAX_TOTAL_CHARS) break;
+  }
+  pending = [];
+  renderPending();
+  return { files, text };
 }
 
 // ================= Cài đặt =================
@@ -600,13 +738,20 @@ function init() {
   const input = $('#input');
   const send = () => {
     const t = input.value.trim();
-    if (!t || busy) return;
+    if (busy) return;
+    if (pending.some((p) => p.status === 'reading')) { toast('Đợi đọc xong tệp đính kèm rồi gửi.'); return; }
+    if (!t) { if (pending.length) toast('Hãy gõ việc cần làm với các tệp này.'); return; }
     if (!settings.demo && !hasAnyKey()) { openSettings('keys'); return; }
     input.value = '';
     input.style.height = '';
-    runTeam(t);
+    runTeam(t, -1, takeAttachments());
   };
   $('#send').addEventListener('click', send);
+  $('#attachBtn').addEventListener('click', () => $('#pickFiles').click());
+  $('#folderBtn').addEventListener('click', () => $('#pickFolder').click());
+  for (const id of ['#pickFiles', '#pickFolder']) {
+    $(id).addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  }
   $('#stop').addEventListener('click', () => { if (abortCtl) abortCtl.abort(); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
   input.addEventListener('input', () => { input.style.height = ''; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });

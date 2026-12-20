@@ -21,7 +21,12 @@
 
   <main id="chat" aria-live="polite"></main>
 
+  <div id="pending" hidden></div>
   <footer class="composer">
+    <button id="attachBtn" class="icon" title="Đính kèm tệp (txt, csv, xlsx, docx, pdf, ảnh)" aria-label="Đính kèm tệp">📎</button>
+    <button id="folderBtn" class="icon" title="Đính kèm cả thư mục (máy tính)" aria-label="Đính kèm thư mục">📁</button>
+    <input id="pickFiles" type="file" multiple hidden accept=".txt,.csv,.tsv,.md,.json,.xml,.html,.xlsx,.xlsm,.docx,.pdf,.png,.jpg,.jpeg,.webp">
+    <input id="pickFolder" type="file" multiple hidden webkitdirectory>
     <select id="mode" title="Cách làm việc">
       <option value="kyluong">Kỹ lưỡng</option>
       <option value="nhanh">Nhanh</option>
@@ -102,6 +107,7 @@
         <li>Gõ việc ở ô dưới cùng rồi bấm <b>Gửi</b>. Trưởng nhóm chia việc, từng thành viên làm và đọc được phần của nhau, trưởng nhóm xem xét rồi gửi <b>KẾT QUẢ</b>.</li>
         <li><b>Kỹ lưỡng</b>: có vòng xem xét và sửa. <b>Nhanh</b>: bỏ vòng xem xét, đỡ tốn lượt.</li>
         <li>Bấm <b>Chép</b> hoặc <b>Tải .md</b> dưới kết quả để đưa vào Word.</li>
+        <li>📎 đính kèm tệp, 📁 đính kèm cả thư mục (trên máy tính). Đọc được txt, csv, xlsx, docx; PDF và ảnh do Gemini đọc giúp. Bản vẽ CAD hãy xuất PDF trước.</li>
       </ol>
       <h3>Lưu ý</h3>
       <ul>
@@ -117,6 +123,8 @@
 
   <script src="marked.min.js"></script>
   <script src="purify.min.js"></script>
+  <script src="read-excel-file.min.js"></script>
+  <script src="mammoth.browser.min.js"></script>
   <script src="providers.js"></script>
   <script src="team.js"></script>
   <script src="app.js"></script>

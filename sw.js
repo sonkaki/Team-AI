@@ -1,8 +1,8 @@
 // sw.js — lưu giao diện để mở nhanh và cài lên màn hình điện thoại.
 // Không lưu bất kỳ cuộc gọi API nào.
-const CACHE = 'doiai-v2';
+const CACHE = 'doiai-v3';
 const FILES = ['./', './index.html', './style.css', './app.js', './providers.js', './team.js',
-  './marked.min.js', './purify.min.js', './manifest.webmanifest', './icon.svg',
+  './marked.min.js', './purify.min.js', './read-excel-file.min.js', './mammoth.browser.min.js', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

@@ -23,14 +23,14 @@ Lưu ý:
 
 Làm một lần trên máy tính Windows (Chrome hoặc Edge):
 
-1. Tải tệp `doi-ai-group-chat-v2.zip` về, bấm chuột phải → **Extract All** (giải nén).
+1. Tải tệp `doi-ai-group-chat-v3.zip` về, bấm chuột phải → **Extract All** (giải nén).
 2. Vào https://github.com → **Sign up** tạo tài khoản miễn phí (nếu chưa có).
 3. Bấm dấu **+** góc trên bên phải → **New repository**.
    - Repository name: `doi-ai`
    - Chọn **Public**
    - Bấm **Create repository**.
 4. Ở trang vừa tạo, bấm dòng chữ **uploading an existing file**.
-5. Mở thư mục đã giải nén, chọn **tất cả các tệp** bên trong (15 tệp, không có thư mục con), kéo thả vào trang GitHub → đợi tải xong → bấm **Commit changes**.
+5. Mở thư mục đã giải nén, chọn **tất cả các tệp** bên trong (19 tệp, không có thư mục con), kéo thả vào trang GitHub → đợi tải xong → bấm **Commit changes**.
    - Kiểm tra: ngay trang đầu repository phải thấy `index.html`, `marked.min.js`, `purify.min.js`.
 6. Bấm **Settings** → mục **Pages** (cột trái) → phần *Build and deployment*:
    - Source: **Deploy from a branch**
@@ -59,6 +59,19 @@ Cập nhật bản mới sau này: vào repository → **Add file** → **Upload
 4. Dưới tin **KẾT QUẢ** có **Chép** và **Tải .md** để đưa vào Word.
 
 Chưa có key mà muốn xem thử: ⚙ → **Tuỳ chọn** → bật **Chạy thử**.
+
+### Gửi kèm tệp, thư mục
+
+Trang web không tự mở được thư mục trên máy (ví dụ "thư mục 900m3 ngoài Desktop"). Mem chọn tệp để gửi kèm:
+
+- **📎**: chọn một hoặc nhiều tệp. **📁** (chỉ trên máy tính): chọn cả thư mục.
+- Đọc được: `.txt .csv .md .json`, Excel `.xlsx` (lấy giá trị đã tính, không lấy công thức), Word `.docx`.
+- `.pdf` và ảnh `.jpg .png`: Gemini đọc giúp (cần key Gemini, mỗi tệp tốn 1 lượt, tối đa 15 MB).
+- Không đọc được: `.doc .xls` (lưu lại thành `.docx .xlsx`), bản vẽ `.dwg .dxf` (xuất PDF trước).
+- Tối đa 30 tệp, tổng khoảng 300.000 ký tự. Trưởng nhóm đọc gần hết; thành viên chỉ đọc đoạn đầu, trưởng nhóm sẽ chép số liệu cần thiết vào việc giao.
+- Không đính kèm hồ sơ mật của khách hàng (xem mục rủi ro).
+
+Việc gửi đi mà đội chưa trả lời (do lỗi, mất mạng…) sẽ có nút **Gửi lại cho đội** ngay bên dưới.
 
 ### Đội mặc định
 
@@ -95,3 +108,4 @@ Chưa có key mà muốn xem thử: ⚙ → **Tuỳ chọn** → bật **Chạy 
 | `providers.js` | Gọi Gemini, Groq, OpenRouter |
 | `sw.js`, `manifest.webmanifest`, `icon*.png`, `icon.svg` | Cài lên màn hình điện thoại |
 | `marked.min.js`, `purify.min.js` | Thư viện marked (MIT) và DOMPurify (Apache‑2.0/MPL‑2.0) để hiển thị bảng, định dạng an toàn |
+| `read-excel-file.min.js`, `mammoth.browser.min.js` | Thư viện đọc Excel (MIT) và Word (BSD‑2) |
