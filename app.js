@@ -80,9 +80,26 @@ const el = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k !== null && k !== undefined) e.append(k.nodeType ? k : document.createTextNode(String(k)));
   return e;
 };
+function escapeHtml(t) {
+  return String(t || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// Hiển thị Markdown; nếu thiếu thư viện thì hiện chữ thường, không làm trống khung chat.
 function md(text) {
-  const html = window.marked.parse(String(text || ''), { gfm: true, breaks: true });
-  return window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+  try {
+    if (window.marked && window.DOMPurify) {
+      const html = window.marked.parse(String(text || ''), { gfm: true, breaks: true });
+      return window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    }
+  } catch (e) { console.error(e); }
+  return '<p style="white-space:pre-wrap">' + escapeHtml(text) + '</p>';
+}
+function missingFiles() {
+  const miss = [];
+  if (!window.marked) miss.push('marked.min.js');
+  if (!window.DOMPurify) miss.push('purify.min.js');
+  if (!window.AI) miss.push('providers.js');
+  if (!window.TEAM) miss.push('team.js');
+  return miss;
 }
 function toast(msg, ms = 4000) {
   const t = $('#toast');
@@ -305,6 +322,7 @@ function planMessage(note, assigns) {
 }
 
 async function runTeam(request) {
+  if (busy) return;
   const conv = currentConv();
   if (conv.messages.length === 0) conv.title = cut(request.replace(/\s+/g, ' '), 50).replace('\n…(đã rút gọn)', '…');
   pushMessage({ who: 'user', kind: 'user', text: request });
@@ -593,7 +611,21 @@ function init() {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
   input.addEventListener('input', () => { input.style.height = ''; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });
   renderChat();
+  const miss = missingFiles();
+  if (miss.length) showBanner(`Trang thiếu tệp: ${miss.join(', ')}. Hãy tải các tệp này lên cùng chỗ với index.html (không để trong thư mục con) rồi tải lại trang.`);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+function showBanner(msg) {
+  let b = $('#banner');
+  if (!b) { b = el('div', { id: 'banner', role: 'alert' }); document.body.prepend(b); }
+  b.textContent = msg;
+}
+// Lỗi bất ngờ của trang: hiện ra cho người dùng thay vì im lặng.
+window.addEventListener('error', (e) => { showBanner('Lỗi trang: ' + (e.message || e.error) + '. Hãy chụp màn hình gửi lại.'); });
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason || {};
+  showBanner('Lỗi trang: ' + (r.message || r) + '. Hãy chụp màn hình gửi lại.');
+  try { setBusy(false); } catch { /* bỏ qua */ }
+});
 document.addEventListener('DOMContentLoaded', init);
 })();

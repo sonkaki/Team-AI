@@ -23,15 +23,15 @@ Lưu ý:
 
 Làm một lần trên máy tính Windows (Chrome hoặc Edge):
 
-1. Tải tệp `doi-ai-group-chat-v1.zip` về, bấm chuột phải → **Extract All** (giải nén).
+1. Tải tệp `doi-ai-group-chat-v2.zip` về, bấm chuột phải → **Extract All** (giải nén).
 2. Vào https://github.com → **Sign up** tạo tài khoản miễn phí (nếu chưa có).
 3. Bấm dấu **+** góc trên bên phải → **New repository**.
    - Repository name: `doi-ai`
    - Chọn **Public**
    - Bấm **Create repository**.
 4. Ở trang vừa tạo, bấm dòng chữ **uploading an existing file**.
-5. Mở thư mục đã giải nén, chọn **tất cả** bên trong (index.html, app.js, … và 2 thư mục `icons`, `vendor`), kéo thả vào trang GitHub → đợi tải xong → bấm **Commit changes**.
-   - Kiểm tra: ngay trang đầu repository phải thấy `index.html` (không nằm trong thư mục con).
+5. Mở thư mục đã giải nén, chọn **tất cả các tệp** bên trong (15 tệp, không có thư mục con), kéo thả vào trang GitHub → đợi tải xong → bấm **Commit changes**.
+   - Kiểm tra: ngay trang đầu repository phải thấy `index.html`, `marked.min.js`, `purify.min.js`.
 6. Bấm **Settings** → mục **Pages** (cột trái) → phần *Build and deployment*:
    - Source: **Deploy from a branch**
    - Branch: **main**, thư mục **/(root)** → **Save**.
@@ -40,7 +40,7 @@ Làm một lần trên máy tính Windows (Chrome hoặc Edge):
 
 Mã nguồn công khai trên GitHub nhưng **không chứa key**, nên không sao.
 
-Cập nhật bản mới sau này: lặp lại bước 4–5 (tải đè tệp cũ).
+Cập nhật bản mới sau này: vào repository → **Add file** → **Upload files** → kéo các tệp mới vào (trùng tên sẽ tự thay) → **Commit changes**. Đợi 1–2 phút rồi mở trang và bấm **Ctrl+F5** (điện thoại: tải lại trang).
 
 ## Bước 3. Mở trên Windows và điện thoại
 
@@ -82,6 +82,7 @@ Chưa có key mà muốn xem thử: ⚙ → **Tuỳ chọn** → bật **Chạy 
 - **Dữ liệu**: gói miễn phí có thể được nhà cung cấp dùng để cải thiện sản phẩm (Google ghi rõ điều này ngoài EU). **Không đưa số liệu mật, hồ sơ khách hàng** vào.
 - **Các AI không có internet**: số hiệu văn bản, giới hạn quy chuẩn, đơn giá phải kiểm tra lại. Kết quả luôn có mục "Cần kiểm tra lại".
 - **Key lưu trong trình duyệt**: ai dùng chung máy / tài khoản trình duyệt, hoặc tiện ích trình duyệt lạ, có thể đọc được key. Trên máy lạ, bỏ chọn **Ghi nhớ key** (key tự xoá khi đóng tab) hoặc bấm **Xoá key** khi dùng xong.
+- **Trang báo lỗi** (dải đỏ trên cùng hoặc tin "Lỗi: …" trong chat): chụp màn hình gửi lại. Nếu không thấy gì: bấm **F12** → thẻ **Console** → chụp các dòng đỏ.
 - **Lịch sử chat** lưu trong trình duyệt. Xoá dữ liệu trình duyệt là mất; tải `.md` những kết quả quan trọng.
 
 ## Cấu trúc tệp
@@ -92,5 +93,5 @@ Chưa có key mà muốn xem thử: ⚙ → **Tuỳ chọn** → bật **Chạy 
 | `app.js` | Group chat, cách trưởng nhóm điều phối |
 | `team.js` | Đội mặc định, cách tự chọn mô hình |
 | `providers.js` | Gọi Gemini, Groq, OpenRouter |
-| `sw.js`, `manifest.webmanifest`, `icons/` | Cài lên màn hình điện thoại |
-| `vendor/` | Thư viện marked (MIT) và DOMPurify (Apache‑2.0/MPL‑2.0) để hiển thị bảng, định dạng an toàn |
+| `sw.js`, `manifest.webmanifest`, `icon*.png`, `icon.svg` | Cài lên màn hình điện thoại |
+| `marked.min.js`, `purify.min.js` | Thư viện marked (MIT) và DOMPurify (Apache‑2.0/MPL‑2.0) để hiển thị bảng, định dạng an toàn |

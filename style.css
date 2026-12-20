@@ -6,6 +6,8 @@
   :root { --bg: #17181a; --card: #232427; --text: #e8eaed; --sub: #9aa0a6; --line: #3c4043; --user: #1f3a5f; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+#banner { background: #fce8e6; color: #a50e0e; padding: 10px 14px; font-size: 14px; border-bottom: 1px solid #f28b82; }
 html, body { height: 100%; margin: 0; }
 body {
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
